@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>notjustfish · a paleobiology journal</title>
+<link href="https://fonts.googleapis.com/css2?family=IM+Fell+English:ital@0;1&family=EB+Garamond:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--night:#101d33;--ink:#1b2a47;--paper:#ead9ac;--paper2:#dfc78f;--brown:#5a3a22;--gold:#e0b13e;--text:#2e1e10}
+*{box-sizing:border-box}
+body{margin:0;font:19px/1.65 'EB Garamond',Georgia,serif;color:var(--paper);background:var(--night) radial-gradient(#e0b13e55 1px,transparent 1.6px) 0 0/90px 110px}
+a{color:inherit;text-decoration:none}
+h1,h2,h3{font-family:'IM Fell English',Georgia,serif;font-weight:400;line-height:1.15;margin:0 0 .4em}
+header,main,footer{max-width:1120px;margin:auto;padding:24px}
+header{display:grid;grid-template-columns:1fr 280px;align-items:center;gap:24px;border-bottom:3px double var(--gold)}
+header h1{font-size:clamp(3.2rem,11vw,7rem);color:var(--gold);text-shadow:0 0 28px #e0b13e66;margin:0}
+header p{font:italic 1.45rem 'IM Fell English',serif;margin:0;max-width:30ch}
+#shell{width:100%;max-width:280px;fill:none;stroke:var(--gold);stroke-width:1.4}
+main{display:grid;grid-template-columns:230px 1fr;gap:32px;align-items:start}
+nav h2,aside h2{color:var(--gold);font-size:1.4rem}
+nav button{display:flex;justify-content:space-between;width:100%;border:0;padding:7px 12px;color:var(--paper);background:var(--c);font:inherit;font-size:1rem;cursor:pointer;border-bottom:1px solid #0006}
+nav button[aria-pressed=true]{background:var(--gold);color:var(--text)}
+aside{margin-top:24px;border:1px solid var(--gold);padding:16px;outline:1px solid var(--gold);outline-offset:4px}
+.page{display:block;background:var(--paper) linear-gradient(90deg,#5a3a2233,transparent 7%,transparent 93%,#5a3a2233);color:var(--text);padding:28px 32px;margin-bottom:24px;border:7px solid var(--brown);border-radius:3px 14px 14px 3px;box-shadow:0 10px 30px #0008}
+a.page:hover,a.page:focus-visible{border-color:var(--gold)}
+.page h2{font-size:2rem}
+.meta{font-style:italic;color:var(--brown);margin:0 0 8px}
+.page img{max-width:100%;display:block;margin:0 auto 16px;border:4px double var(--brown)}
+.btn{font:600 1rem 'EB Garamond',serif;background:var(--ink);color:var(--paper);border:1px solid var(--gold);padding:9px 18px;cursor:pointer;margin:4px 6px 4px 0}
+label{display:block;font-weight:600;margin-top:12px}
+input:not([type=checkbox]),select,textarea{width:100%;font:inherit;padding:8px;background:#fff8e3;color:var(--text);border:1px solid var(--brown)}
+.row{display:flex;justify-content:space-between;gap:8px;align-items:center;border-top:1px solid #5a3a2266}
+footer{border-top:3px double var(--gold);display:flex;justify-content:space-between;flex-wrap:wrap}
+:focus-visible{outline:3px solid #7fb2ff}
+@media(max-width:760px){header,main{grid-template-columns:1fr}#shell{max-width:180px}.page{padding:20px}}
+</style>
+</head>
+<body>
+<header>
+  <div><a href="#"><h1>notjustfish</h1></a>
+  <p>Field notes on ancient life, read by candlelight from the stone library of the Earth.</p></div>
+  <svg id="shell" viewBox="-110 -110 220 220" role="img" aria-label="Ammonite"><path/></svg>
+</header>
+<main>
+  <div>
+    <nav><h2>Dig through time</h2><div id="strata"></div></nav>
+    <aside><h2>Curiosity of the day</h2><p id="fact"></p></aside>
+  </div>
+  <section id="view" aria-live="polite"></section>
+</main>
+<footer><span>© notjustfish</span><a href="#desk">Keeper’s desk</a></footer>
+<script>
+const $=s=>document.querySelector(s);
+const PERIODS=['Cenozoic','Cretaceous','Jurassic','Triassic','Permian','Carboniferous','Devonian','Silurian','Ordovician','Cambrian','Precambrian'];
+const SEED=[
+{id:'s3',title:'Tiktaalik and the first push-up',period:'Devonian',date:'2027-01-01',body:'About 375 million years ago, a flat-headed animal with scales and fins could prop its body up in shallow water.\n\nTiktaalik, described from Arctic Canada, had a neck and sturdy fin bones. It shows that the road from water to land was paved with in-between forms.'},
+{id:'s2',title:'Eyes made of stone',period:'Cambrian',date:'2027-01-01',body:'Trilobites saw the world through lenses of calcite, the same mineral found in limestone.\n\nBecause those lenses were already mineral, they fossilised remarkably well, so we can still study how these animals looked at their seas.'},
+{id:'s1',title:'The last ammonites',period:'Cretaceous',date:'2027-01-01',body:'Coiled shells filled the oceans for hundreds of millions of years.\n\nThen, 66 million years ago, the ammonites vanished in the same extinction that ended the non-avian dinosaurs.'}];
+const FACTS=['Sharks are older than trees.','Birds are living dinosaurs.','Stromatolites record microbial life from over three billion years ago.','Whales descend from four-legged land mammals.','Some dragonfly relatives had wingspans of about 70 cm.'];
+let posts=SEED,filter='',editing=null;
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const text=b=>esc(b).split(/\n\s*\n/).map(p=>p.startsWith('## ')?`<h3>${p.slice(3)}</h3>`:`<p>${p.replace(/\n/g,'<br>')}</p>`).join('');
+const img=p=>p.image?`<img src="${esc(p.image)}" alt="${esc(p.title)}">`:'';
+const meta=p=>`<p class="meta">${esc(p.period)}, ${new Date(p.date+'T12:00').toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'})}</p>`;
+
+/* GitHub connection: the token is typed by the owner and stays in this browser */
+let cfg=null;
+try{cfg=JSON.parse(sessionStorage.nj||localStorage.nj||'null')}catch{}
+async function gh(path,opt={}){
+  const r=await fetch(`https://api.github.com/repos/${cfg.repo}${path}`,{cache:'no-store',...opt,headers:{Authorization:'Bearer '+cfg.token,Accept:'application/vnd.github+json'}});
+  if(!r.ok){const e=new Error(`GitHub said ${r.status}. Check your repository name and token permissions.`);e.status=r.status;throw e}
+  return r.json();
+}
+const enc=s=>{let b='';new TextEncoder().encode(s).forEach(c=>b+=String.fromCharCode(c));return btoa(b)};
+const dec=s=>new TextDecoder().decode(Uint8Array.from(atob(s.replace(/\s/g,'')),c=>c.charCodeAt(0)));
+async function save(change,message){
+  let list=SEED,sha;
+  try{const f=await gh('/contents/posts.json');sha=f.sha;list=JSON.parse(dec(f.content))}
+  catch(e){if(e.status!==404)throw e}
+  list=change(list);
+  await gh('/contents/posts.json',{method:'PUT',body:JSON.stringify({message,sha,content:enc(JSON.stringify(list,null,1))})});
+  posts=list;
+}
+async function upload(file){
+  const bmp=await createImageBitmap(file),k=Math.min(1,1400/Math.max(bmp.width,bmp.height));
+  const c=document.createElement('canvas');c.width=bmp.width*k;c.height=bmp.height*k;
+  const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(bmp,0,0,c.width,c.height);
+  const path=`images/${Date.now()}.jpg`;
+  await gh('/contents/'+path,{method:'PUT',body:JSON.stringify({message:'Add image',content:c.toDataURL('image/jpeg',.85).split(',')[1]})});
+  return path;
+}
+
+function desk(){
+  if(!cfg){
+    const user=location.hostname.split('.')[0],dir=location.pathname.split('/')[1];
+    const guess=location.hostname.endsWith('github.io')?`${user}/${dir&&!dir.includes('.')?dir:location.hostname}`:'';
+    $('#view').innerHTML=`<form class="page" id="login"><h2>Keeper’s desk</h2><p>Only someone with the repository key can publish.</p>
+    <label>Repository (username/repository)<input name="repo" required value="${esc(guess)}"></label>
+    <label>GitHub token<input name="token" type="password" required></label>
+    <label><input type="checkbox" name="keep"> Remember me on this computer</label>
+    <button class="btn">Open the desk</button><p role="status"></p></form>`;
+    $('#login').onsubmit=async e=>{e.preventDefault();const f=e.target.elements;
+      cfg={repo:f.repo.value.trim(),token:f.token.value.trim()};
+      try{const r=await gh('');if(!r.permissions?.push)throw new Error('This token cannot write to the repository.');
+        (f.keep.checked?localStorage:sessionStorage).nj=JSON.stringify(cfg);await load();desk()}
+      catch(err){cfg=null;$('[role=status]').textContent=err.message}};
+    return;
+  }
+  const p=posts.find(x=>x.id===editing)||{};
+  $('#view').innerHTML=`<form class="page" id="write"><h2>${p.id?'Edit post':'Write a new post'}</h2>
+  <label>Title<input name="title" required value="${esc(p.title)}"></label>
+  <label>Geological period<select name="period">${PERIODS.map(n=>`<option ${n===p.period?'selected':''}>${n}</option>`).join('')}</select></label>
+  <label>Text (leave an empty line between paragraphs; start a line with ## for a subheading)<textarea name="body" rows="12" required>${esc(p.body)}</textarea></label>
+  <label>Picture (optional)<input name="pic" type="file" accept="image/*"></label>
+  <button class="btn">${p.id?'Save changes':'Publish'}</button><button class="btn" type="button" id="out">Log out</button>
+  <p role="status"></p></form>
+  <div class="page"><h2>Your posts</h2>${posts.map(x=>`<div class="row"><span>${esc(x.title)}</span><span><button class="btn" data-edit="${esc(x.id)}">Edit</button><button class="btn" data-del="${esc(x.id)}">Delete</button></span></div>`).join('')}</div>`;
+  const say=m=>$('[role=status]').textContent=m;
+  $('#write').onsubmit=async e=>{e.preventDefault();const f=e.target.elements,b=e.submitter;b.disabled=true;say('Publishing…');
+    try{const post={id:p.id||'p'+Date.now(),title:f.title.value,period:f.period.value,body:f.body.value,date:p.date||new Date().toLocaleDateString('sv'),image:p.image};
+      if(f.pic.files[0])post.image=await upload(f.pic.files[0]);
+      await save(l=>p.id?l.map(x=>x.id===p.id?post:x):[post,...l],'Post: '+post.title);
+      editing=null;desk();say('Published. Visitors will see it in a minute or two.')}
+    catch(err){say(err.message);b.disabled=false}};
+  $('#out').onclick=()=>{cfg=null;delete sessionStorage.nj;delete localStorage.nj;desk()};
+  document.querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>{editing=b.dataset.edit;desk();scrollTo(0,$('#view').offsetTop)});
+  document.querySelectorAll('[data-del]').forEach(b=>b.onclick=async()=>{
+    if(b.textContent!=='Really delete?'){b.textContent='Really delete?';return}
+    b.disabled=true;
+    try{await save(l=>l.filter(x=>x.id!==b.dataset.del),'Delete post');editing=null;desk()}catch(err){say(err.message);b.disabled=false}});
+}
+
+function render(){
+  $('#strata').innerHTML=['',...PERIODS].map((n,i)=>`<button style="--c:${['#1b2a47','#6b4626','#2c4470','#8a6420'][i%4]}" aria-pressed="${filter===n}" data-p="${n}"><span>${n||'All layers'}</span><span>${posts.filter(p=>!n||p.period===n).length}</span></button>`).join('');
+  document.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{filter=b.dataset.p;location.hash='';render()});
+  const h=location.hash.slice(1);
+  if(h==='desk')return desk();
+  const one=posts.find(p=>p.id===h);
+  $('#view').innerHTML=one?`<article class="page">${meta(one)}<h2>${esc(one.title)}</h2>${img(one)}${text(one.body)}<a class="btn" href="#">Back to all posts</a></article>`
+  :posts.filter(p=>!filter||p.period===filter).map(p=>`<a class="page" href="#${esc(p.id)}">${meta(p)}<h2>${esc(p.title)}</h2>${img(p)}<p>${esc(p.body.slice(0,180))}…</p></a>`).join('')||'<div class="page"><h2>This layer is still unexcavated</h2><p>No posts from this period yet.</p></div>';
+}
+async function load(){
+  try{
+    if(cfg){const f=await gh('/contents/posts.json');posts=JSON.parse(dec(f.content))}
+    else{const r=await fetch('posts.json?'+Date.now());if(r.ok)posts=await r.json()}
+  }catch{}
+}
+let d='';for(let t=0;t<25;t+=.08){const r=4*Math.exp(.13*t);d+=(d?'L':'M')+(r*Math.cos(t))+' '+(r*Math.sin(t))}
+for(let t=6;t<25;t+=.33){const a=4*Math.exp(.13*t),b=4*Math.exp(.13*(t-6.283));d+=`M${a*Math.cos(t)} ${a*Math.sin(t)}Q${(a+b)/2*Math.cos(t+.3)} ${(a+b)/2*Math.sin(t+.3)} ${b*Math.cos(t)} ${b*Math.sin(t)}`}
+$('#shell path').setAttribute('d',d);
+$('#fact').textContent=FACTS[new Date().getDate()%FACTS.length];
+onhashchange=()=>{render();if(location.hash)$('#view').scrollIntoView()};
+load().then(render);
+</script>
+</body>
+</html>
